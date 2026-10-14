@@ -224,8 +224,8 @@ def update_client_scopes(agent, client_uuid, new_client_config, current_client_c
     else:
         key = "optionalClientScopes"
     realm_client_scopes = agent.sync_realm_client_scopes()
-    current_client_scopes = current_client_config[key]
-    new_client_scopes = new_client_config[key]
+    current_client_scopes = current_client_config.get(key, [])
+    new_client_scopes = new_client_config.get(key, [])
 
     if protocol == "openid-connect":
         # Custom scopes that are not created in Keycloak
