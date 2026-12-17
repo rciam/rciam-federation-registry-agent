@@ -15,6 +15,12 @@ The main standalone deployment scripts are located under `bin/`:
 
 ---
 
+## [4.1.3] - 2026-12-17
+
+### Fixed
+
+- Sanitize Keycloak service-account first names derived from service names for OIDC clients using the Client Credentials grant.
+
 ## [4.1.2] - 2026-10-14
 
 ### Fixed

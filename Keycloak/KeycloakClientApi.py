@@ -1,6 +1,32 @@
+import unicodedata
 from urllib.parse import quote
 
 import requests
+
+
+_SERVICE_ACCOUNT_NAME_FORBIDDEN_CHARACTERS = frozenset(
+    '0123456789.,;:!?@#$%^&*_+=~`()[]{}<>/\\|"'
+)
+_SERVICE_ACCOUNT_NAME_FALLBACK = "Service Account"
+
+
+def _sanitize_service_account_first_name(service_name):
+    """Return a Keycloak-safe first name without changing the client name."""
+    sanitized_characters = []
+
+    for character in service_name:
+        unicode_category = unicodedata.category(character)
+        if (
+            character in _SERVICE_ACCOUNT_NAME_FORBIDDEN_CHARACTERS
+            or character.isspace()
+            or unicode_category in {"Cc", "Cf"}
+        ):
+            sanitized_characters.append(" ")
+        else:
+            sanitized_characters.append(character)
+
+    sanitized_name = " ".join("".join(sanitized_characters).split())
+    return sanitized_name or _SERVICE_ACCOUNT_NAME_FALLBACK
 
 """
 Manages all clients on Keycloak
@@ -278,7 +304,7 @@ class KeycloakClientApi:
 
         update_flag = False
         email_list = keycloak_response["attributes"]["contacts"].split(",")
-        first_name = keycloak_response["name"]
+        first_name = _sanitize_service_account_first_name(keycloak_response["name"])
         candidate_attr = keycloak_config["attribute_name"]
         candidate_id = [service_account_profile[keycloak_config["candidate"]] + "@" + keycloak_config["scope"]]
 

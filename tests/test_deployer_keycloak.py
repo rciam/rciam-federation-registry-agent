@@ -125,6 +125,49 @@ class TestDeployerKeycloak(unittest.TestCase):
 
         func_result = deployer_keycloak_oidc.deploy_to_keycloak(new_service, mock, service_account_config)
         self.assertEqual(func_result, (out_service, "a1a2a3a4-b5b6-c7c8-d9d0-testOidcId", "testOidcId"))
+        mock.get_service_account_user.assert_not_called()
+        mock.add_mapper.assert_not_called()
+        mock.update_user.assert_not_called()
+
+    def test_oidc_client_credentials_registration_updates_service_account(self):
+        new_service = {
+            "client_id": "testM2MClient",
+            "service_name": "Lab_42.API",
+            "service_description": "Machine-to-machine client",
+            "protocol": "oidc",
+            "grant_types": ["client_credentials"],
+            "contacts": [{"name": "owner", "email": "owner@example.org", "type": "technical"}],
+            "deployment_type": "create",
+        }
+        created_service = {
+            "response": {
+                "attributes": {"contacts": "owner@example.org"},
+                "clientId": "testM2MClient",
+                "id": "m2m-client-uuid",
+                "name": "Lab_42.API",
+                "protocol": "openid-connect",
+                "serviceAccountsEnabled": True,
+            },
+            "status": 201,
+        }
+        service_account_profile = {"response": {"id": "service-account-id"}}
+        keycloak_config = {
+            "service_account": {"attribute_name": "voPersonID", "candidate": "id", "scope": "example.org"}
+        }
+
+        mock = MagicMock()
+        mock.get_realm_default_client_scopes.return_value = []
+        mock.create_client.return_value = created_service
+        mock.sync_realm_client_scopes.return_value = {}
+        mock.get_service_account_user.return_value = service_account_profile
+
+        result = deployer_keycloak_oidc.deploy_to_keycloak(new_service, mock, keycloak_config)
+
+        self.assertEqual(result, (created_service, "m2m-client-uuid", "testM2MClient"))
+        mock.add_mapper.assert_called_once()
+        mock.update_user.assert_called_once_with(
+            service_account_profile["response"], created_service["response"], keycloak_config["service_account"]
+        )
 
     # Test calling Keycloak to delete an entry
     def test_oidc_deploy_to_keycloak_delete(self):
